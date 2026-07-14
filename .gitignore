@@ -1,0 +1,20 @@
+# Arduino build output
+build/
+*.hex
+*.elf
+*.bin
+*.eep
+*.lst
+*.map
+*.o
+*.d
+*.a
+
+# Arduino IDE
+*.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*~
+*.swp
