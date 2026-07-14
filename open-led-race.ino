@@ -76,6 +76,9 @@ static int const eeadrInfo = 0;
 SoftTimer startRace_delay = SoftTimer();   // Autostart, Countdown
 SoftTimer demoMode_delay  = SoftTimer();   // Activate Demo Mode on inactivity
 SoftTimer telemetry_delay = SoftTimer(0);   // Send Telemetry data
+SoftTimer resetHold_delay = SoftTimer();   // In-game reset: hold ALL buttons
+
+static bool resetHold_active = false;      // true while an in-game reset gesture is being held
 
 static byte s_motor=0;
 static int t_beep=0;
@@ -192,6 +195,9 @@ void loop() {
     if( race.demo_mode_on_received || (param_option_is_active(&tck.cfg, DEMO_MODE_OPTION) && race.demo_mode==false && ready_for_demo_mode()) ) {
       activate_demo_mode();
     }
+
+    // In-game reset: hold ALL active controllers for RESET_HOLD_DURATION to restart the race
+    check_reset_gesture();
 
 
     // PLEASE NOTE:
@@ -394,6 +400,65 @@ bool players_actity(uint8_t numcars ) {
       return(true);
   }
   return(false);  
+}
+
+/*
+ * Returns true only if ALL active controllers are currently pressed (held down)
+ */
+bool all_players_active(uint8_t numcars ) {
+  for( uint8_t i = 0; i < numcars; ++i) {
+    if(!controller_isActive(DIGITAL_CTRL[i]))
+      return(false);
+  }
+  return(true);
+}
+
+/*
+ * In-game reset gesture (non-blocking):
+ * When every active controller is held down for RESET_HOLD_DURATION,
+ * the current race is restarted (back to READY / countdown).
+ * Skipped in DEMO mode (a button press there already exits demo mode)
+ * and while in CONFIG (Serial timing must not be disturbed).
+ */
+void check_reset_gesture(void) {
+  if( race.demo_mode || race.phase == CONFIG || race.phase == CONFIG_OK ) {
+    resetHold_active = false;
+    return;
+  }
+
+  if( all_players_active(race.numcars) ) {
+    if( !resetHold_active ) {          // gesture just started -> arm timer
+      resetHold_active = true;
+      resetHold_delay.start(RESET_HOLD_DURATION);
+    } else if( resetHold_delay.elapsed() ) { // held long enough -> reset
+      resetHold_active = false;
+      reset_race();
+    }
+  } else {
+    resetHold_active = false;          // a button was released -> cancel
+  }
+}
+
+/*
+ * Restart the current race: reset cars, semaphore and go back to READY.
+ */
+void reset_race(void) {
+  noTone(PIN_AUDIO);
+  countdownReset();
+
+  for( int i = 0; i < race.numcars; ++i ) {
+    car_resetPosition( &cars[i], true );
+    cars[i].repeats = 0;
+    cars[i].st = CAR_WAITING;
+  }
+  tck.ledcoin = COIN_RESET;
+
+  strip_clear( &tck, false );
+  track.show();
+
+  startRace_delay.start(0);
+  race.phase = READY;
+  send_phase( race.phase );
 }
 
 /*

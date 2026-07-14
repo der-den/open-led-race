@@ -75,6 +75,14 @@ command protocol (115200 baud). See the `manageSerialCommand()` function in
   `INACTIVITY_TIMEOUT_DELAY` in `olr-settings.h` changed `300` -> `60`, so the
   board now enters demo mode after 1 minute of controller inactivity instead of
   5 minutes. (Compile-time setting; requires re-flashing.)
+- **Added in-game reset gesture.** Holding **all active controllers** down
+  simultaneously for `RESET_HOLD_DURATION` (default 5 s) restarts the current
+  race (back to the READY/countdown phase). Implemented non-blocking via a
+  `SoftTimer`, so it does not affect game performance. Ignored in demo mode
+  (a press already exits demo) and during serial CONFIG. New constant
+  `RESET_HOLD_DURATION` in `olr-settings.h`; logic in
+  `check_reset_gesture()` / `reset_race()` / `all_players_active()` in
+  `open-led-race.ino`.
 - **Added `.gitignore`** for Arduino build artifacts and OS/editor files.
 - **Added this `README.md`.**
 

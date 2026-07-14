@@ -104,6 +104,7 @@ enum delays_setup {    // If you have a custom hardware (i.e not the OLR PCB),
   NEWRACE_DELAY                = 5000, // (mSec)
   INACTIVITY_TIMEOUT_DELAY     = 60,   // (Sec)  When demo_mode is active, board goes into demo mode after this inactivity time 
   TELEMETRY_DELAY              = 250,  // (mSec) Telemetry data sent every TELEMETRY_DELAY mSec
+  RESET_HOLD_DURATION          = 5000, // (mSec) Hold ALL active buttons this long (in game) to reset the race
 };
 ///////////////////////////////////////////////////////////////////////////////
 
